@@ -25,6 +25,7 @@ const actionStyles: Record<AuditAction, string> = {
   "Document Uploaded": "bg-violet-50 text-violet-700",
   "Document Updated": "bg-amber-50 text-amber-700",
   "Student Deleted": "bg-red-50 text-red-700",
+  "Student Status Updated": "bg-blue-50 text-blue-700",
   "Account Approved": "bg-emerald-50 text-emerald-700",
   "Account Rejected": "bg-rose-50 text-rose-700",
   "Student Encoding Approved": "bg-emerald-50 text-emerald-700",
