@@ -27,14 +27,16 @@ import Sidebar from "@/components/users/layout/sidebar";
 import { AdminSidebar } from "@/components/admin/layout";
 import Topbar from "@/components/shared/layout/topbar";
 
-import { COURSE_LABELS, DOCUMENT_TYPES } from "@/lib/users/constants/student";
+import { COURSE_LABELS, DOCUMENT_TYPES, REQUESTABLE_DOCUMENT_TYPES } from "@/lib/users/constants/student";
 import { logActivity } from "@/lib/shared/storage/audit-logs";
 import {
   deleteStudentDocument,
   getDocumentsByStudentId,
+  getStudentDocuments,
+  saveStudentDocuments,
   upsertStudentDocuments,
 } from "@/lib/users/storage/student-documents";
-import type { StudentDocument } from "@/lib/users/types/student";
+import type { EnrollmentStatus, StudentDocument } from "@/lib/users/types/student";
 import {
   validateRequirementFile,
   validateStudentPhoto,
@@ -104,6 +106,7 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
 
     return map;
   }, [documents]);
+  const profileDocumentTypes = [...DOCUMENT_TYPES, ...REQUESTABLE_DOCUMENT_TYPES];
 
   /*
    * Format date
@@ -150,6 +153,23 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
         "Unable to save the changes. Please try again."
       );
     }
+  };
+
+  const handleEnrollmentStatusChange = (status: EnrollmentStatus) => {
+    if (!adminMode || !student) return;
+    const updatedDocuments = getStudentDocuments().map((document) =>
+      document.studentId.trim().toUpperCase() === student.studentId.trim().toUpperCase()
+        ? { ...document, enrollmentStatus: status }
+        : document,
+    );
+    saveStudentDocuments(updatedDocuments);
+    setDocuments(getDocumentsByStudentId(student.studentId));
+    logActivity({
+      action: "Student Status Updated",
+      resourceType: "Student",
+      resource: `${student.studentName} (${student.studentId})`,
+      details: `Updated enrollment status to ${status}.`,
+    });
   };
 
   /*
@@ -517,8 +537,7 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
                     )}
                   </div>
 
-                  {/* CAMERA BUTTON */}
-                  <label
+                <label
                     htmlFor="student-profile-image"
                     title={
                       student.profileImage
@@ -538,7 +557,7 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
                         handleProfileImageUpload
                       }
                     />
-                  </label>
+                </label>
                 </div>
 
                 {/* STUDENT NAME */}
@@ -551,10 +570,26 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
                     {student.studentName}
                   </h2>
 
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[10px] font-medium text-blue-600">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Active Student
-                  </div>
+                  {adminMode ? (
+                    <label className="mt-2 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-[10px] font-medium text-blue-700">
+                      Graduation Status
+                      <select
+                        aria-label="Student graduation status"
+                        value={student.enrollmentStatus ?? "Enrolled"}
+                        onChange={(event) => handleEnrollmentStatusChange(event.target.value as EnrollmentStatus)}
+                        className="bg-transparent text-[10px] font-semibold outline-none"
+                      >
+                        <option value="Enrolled">Enrolled</option>
+                        <option value="Graduated">Graduated</option>
+                        <option value="Transferred">Transferred</option>
+                      </select>
+                    </label>
+                  ) : (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[10px] font-medium text-blue-600">
+                      <span className={`h-1.5 w-1.5 rounded-full ${student.enrollmentStatus === "Graduated" ? "bg-blue-500" : "bg-emerald-500"}`} />
+                      {student.enrollmentStatus ?? "Enrolled"}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -682,13 +717,12 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
                   </h3>
 
                   <p className="mt-1 text-xs text-slate-500">
-                    Manage submitted documents and
-                    requirements.
+                    Manage student requirements and official records.
                   </p>
                 </div>
 
                 <div className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-medium text-blue-600">
-                  {documents.length} submitted
+                  {documentsByType.size} submitted
                 </div>
               </div>
 
@@ -717,15 +751,14 @@ export default function StudentProfileInformation({ adminMode = false }: { admin
                     </thead>
 
                     <tbody>
-                      {DOCUMENT_TYPES.map(
+                      {profileDocumentTypes.map(
                         (documentType) => {
                           const document =
                             documentsByType.get(
                               documentType
                             );
 
-                          const submitted =
-                            Boolean(document);
+                          const submitted = Boolean(document);
 
                           const uploadId = `upload-${documentType
                             .replace(

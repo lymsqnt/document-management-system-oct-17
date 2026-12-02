@@ -40,6 +40,7 @@ import {
   COURSE_LABELS,
   COURSE_MAJORS,
   DOCUMENT_TYPES,
+  ENCODABLE_DOCUMENT_TYPES,
   PROGRAMS_BY_COLLEGE,
   YEAR_LEVELS,
 } from "@/lib/users/constants/student";
@@ -704,7 +705,7 @@ export default function DocumentList() {
                           value={credential.documentType}
                           onChange={(value) => updateCredentialType(credential.id, value)}
                           placeholder="Select document type"
-                          options={DOCUMENT_TYPES.map((type) => ({ label: type, value: type }))}
+                          options={ENCODABLE_DOCUMENT_TYPES.map((type) => ({ label: type, value: type }))}
                           className="w-full"
                         />
                       </label>
@@ -797,7 +798,7 @@ export default function DocumentList() {
           <section className="overflow-hidden rounded-2xl bg-white shadow-sm" aria-labelledby="encoding-status-heading">
             <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div>
-                <h2 id="encoding-status-heading" className="text-sm font-semibold text-slate-800">My Encoded Student Records</h2>
+                <h2 id="encoding-status-heading" className="text-sm font-semibold text-slate-800">Recent</h2>
                 <p className="mt-1 text-xs text-slate-500">Full student information and admin review status for every credential.</p>
               </div>
               <div className="flex flex-wrap gap-2 text-[10px] font-semibold">

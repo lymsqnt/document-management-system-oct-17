@@ -12,8 +12,9 @@ import {
 } from "@/lib/shared/validations/create-account";
 import { validateNewPassword } from "@/lib/users/validations/profile";
 import { REGISTRATION_OFFICES } from "@/lib/shared/constants/account";
-import { ACCOUNT_EMAIL_PATTERN } from "@/lib/shared/validations/patterns";
+import { ACCOUNT_EMAIL_PATTERN, EMAIL_PATTERN } from "@/lib/shared/validations/patterns";
 import { validateStrongPassword } from "@/lib/shared/validations/password";
+import { getStudentDocuments } from "@/lib/users/storage/student-documents";
 
 type ActionResult = { success: true } | { success: false; message: string };
 
@@ -24,15 +25,15 @@ function toSafeUser(account: DemoAccount): SafeUser {
 
 /** Saves a new account. Run validateCreateAccount on the form first. */
 export function createAccount(form: CreateAccountData): ActionResult {
-  if (!(REGISTRATION_OFFICES as readonly string[]).includes(form.department)) {
+  if (form.accountType === "staff" && !(REGISTRATION_OFFICES as readonly string[]).includes(form.department)) {
     return { success: false, message: "Select an available office." };
   }
 
   const email = form.email.trim().toLowerCase();
   const username = form.username.trim();
 
-  if (!ACCOUNT_EMAIL_PATTERN.test(email)) {
-    return { success: false, message: "Only @gmail.com email addresses are accepted." };
+  if (!EMAIL_PATTERN.test(email)) {
+    return { success: false, message: "Enter a valid email address." };
   }
 
   const passwordError = validateStrongPassword(form.password);
@@ -40,31 +41,87 @@ export function createAccount(form: CreateAccountData): ActionResult {
 
   const accounts = getAccounts();
 
-  if (accounts.some((account) => account.email.toLowerCase() === email)) {
-    return {
-      success: false,
-      message: "This email address is already registered.",
-    };
+  let linkedStudentId: string | undefined;
+  if (form.accountType === "student") {
+    const matches = new Set(
+      getStudentDocuments()
+        .filter((document) =>
+          document.email.trim().toLowerCase() === email &&
+          (document.approvalStatus === undefined || document.approvalStatus === "approved")
+        )
+        .map((document) => document.studentId.trim().toUpperCase())
+        .filter(Boolean),
+    );
+
+    if (matches.size === 0) {
+      return {
+        success: false,
+        message: "This email is not linked to an approved student profile. Use the email encoded by the registrar.",
+      };
+    }
+    if (matches.size > 1) {
+      return {
+        success: false,
+        message: "This email matches more than one student profile. Please contact the registrar to correct the records.",
+      };
+    }
+    linkedStudentId = Array.from(matches)[0];
+
   }
 
-  if (
-    accounts.some(
-      (account) => account.username.toLowerCase() === username.toLowerCase()
-    )
-  ) {
+  const linkedProfile = linkedStudentId
+    ? getStudentDocuments().find((document) =>
+        document.studentId.trim().toUpperCase() === linkedStudentId &&
+        document.email.trim().toLowerCase() === email &&
+        (document.approvalStatus === undefined || document.approvalStatus === "approved"),
+      )
+    : undefined;
+
+  const existingEmailIndex = accounts.findIndex((account) => account.email.trim().toLowerCase() === email);
+  const existingEmailAccount = existingEmailIndex >= 0 ? accounts[existingEmailIndex] : undefined;
+
+  if (existingEmailAccount && form.accountType !== "student") {
+    return { success: false, message: "This email address is already registered." };
+  }
+  if (existingEmailAccount && existingEmailAccount.studentId && existingEmailAccount.studentId.trim().toUpperCase() !== linkedStudentId) {
+    return { success: false, message: "This email is already linked to another student profile. Please contact the administrator." };
+  }
+  if (accounts.some((account, index) => index !== existingEmailIndex && account.username.toLowerCase() === username.toLowerCase())) {
     return { success: false, message: "This username is already taken." };
+  }
+  if (linkedStudentId && accounts.some((account, index) => index !== existingEmailIndex && account.studentId?.trim().toUpperCase() === linkedStudentId)) {
+    return { success: false, message: "An account is already registered for this student profile." };
+  }
+
+  if (existingEmailAccount && linkedStudentId && linkedProfile) {
+    accounts[existingEmailIndex] = {
+      ...existingEmailAccount,
+      fullName: linkedProfile.studentName.trim() || form.fullName.trim(),
+      username,
+      email,
+      role: "",
+      department: "",
+      password: form.password,
+      status: "pending",
+      accountType: "student",
+      studentId: linkedStudentId,
+    };
+    saveAccounts(accounts);
+    return { success: true };
   }
 
   saveAccounts([
     ...accounts,
     {
-      fullName: form.fullName.trim(),
+      fullName: linkedProfile?.studentName.trim() || form.fullName.trim(),
       username,
       email,
       role: "",
-      department: form.department,
+      department: form.accountType === "staff" ? form.department : "",
       password: form.password,
       status: "pending",
+      accountType: form.accountType,
+      ...(linkedStudentId ? { studentId: linkedStudentId } : {}),
     },
   ]);
 

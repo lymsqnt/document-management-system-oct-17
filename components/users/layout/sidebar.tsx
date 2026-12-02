@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { getCurrentUser } from "@/lib/shared/storage/accounts";
 import RequesterSidebar from "@/components/users/layout/requester-sidebar";
 import StudentRecordsSidebar from "@/components/users/layout/student-records-sidebar";
+import StudentPortalSidebar from "@/components/users/layout/student-portal-sidebar";
 
 type SidebarProps = {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   useEffect(() => {
     if (!role) return;
+    if (role === "Student") return;
 
     const forbiddenPaths = isRequester
       ? ["/documents", "/student-list", "/student-profile-information", "/report", "/users", "/audit-logs"]
@@ -52,6 +54,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   }, [isRequester, isStudentRecordsEncoder, pathname, role, router]);
 
+  if (role === "Student") return <StudentPortalSidebar isOpen={isOpen} onClose={onClose} />;
   if (isRequester) return <RequesterSidebar isOpen={isOpen} onClose={onClose} />;
   if (!isStudentRecordsEncoder) return null;
 

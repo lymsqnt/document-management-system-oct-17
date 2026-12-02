@@ -24,6 +24,23 @@ export default function ProfileCompletionGuard({ children }: { children: ReactNo
       return;
     }
 
+    if (user.role === "Student") {
+      if (!user.studentId) {
+        router.replace("/login");
+        return;
+      }
+      if (pathname === "/dashboard") {
+        router.replace("/my-profile");
+        return;
+      }
+      if (!["/my-profile", "/my-documents"].includes(pathname)) {
+        router.replace("/my-profile");
+        return;
+      }
+      setAllowed(true);
+      return;
+    }
+
     if (!isProfileComplete(user) && pathname !== "/profile") {
       router.replace("/profile");
       return;

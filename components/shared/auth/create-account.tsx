@@ -10,6 +10,7 @@ import { getAccounts } from "@/lib/shared/storage/accounts";
 import { validateCreateAccount, type CreateAccountData, type CreateAccountErrors,} from "@/lib/shared/validations/create-account";
 
 const initialForm: CreateAccountData = {
+  accountType: "student",
   fullName: "",
   username: "",
   email: "",
@@ -135,6 +136,19 @@ export default function CreateAccount() {
             <div className="my-4 border-t border-gray-300 sm:my-5" />
 
             <form onSubmit={handleRegister} className="space-y-3 sm:space-y-4">
+              <div>
+                <label htmlFor="accountType" className={labelClass}>Account Type</label>
+                <select id="accountType" value={form.accountType} onChange={(event) => {
+                  const accountType = event.target.value as CreateAccountData["accountType"];
+                  updateField("accountType", accountType);
+                  if (accountType === "student") updateField("department", "");
+                }} className={inputClass}>
+                  <option value="student">Student</option>
+                  <option value="staff">Staff / Encoder</option>
+                </select>
+                {errors.accountType && <p className="mt-1 text-xs text-red-600">{errors.accountType}</p>}
+                {form.accountType === "student" && <p className="mt-1 text-[11px] text-gray-500">Use the email encoded in your approved student record. Your account will be linked to that profile.</p>}
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <div className="min-w-0">
                   <label htmlFor="fullName" className={labelClass}>
@@ -175,7 +189,7 @@ export default function CreateAccount() {
                       id="email"
                       type="email"
                       autoComplete="email"
-                      placeholder="name@gmail.com"
+                      placeholder="Enter your email address"
                       value={form.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       className={inputClass}
@@ -185,11 +199,11 @@ export default function CreateAccount() {
                   {errors.email && (
                     <p className="mt-1 text-xs text-red-600">{errors.email}</p>
                   )}
-                  {!errors.email && <p className="mt-1 text-[11px] text-gray-500">Use a Gmail address ending in @gmail.com.</p>}
+                  {!errors.email && <p className="mt-1 text-[11px] text-gray-500">{form.accountType === "student" ? "Use the email encoded in your approved student profile." : "Enter a valid email address."}</p>}
                 </div>
 
                 <div className="flex items-center rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 sm:text-sm">
-                  Your role will be assigned by an administrator after review.
+                  {form.accountType === "student" ? "The administrator will review your request and assign the Student role." : "Your role will be assigned by an administrator after review."}
                 </div>
               </div>
 
@@ -270,7 +284,7 @@ export default function CreateAccount() {
                 </div>
               </div>
 
-              <div className="min-w-0">
+              {form.accountType === "staff" && <div className="min-w-0">
                 <label htmlFor="department" className={labelClass}>
                   Department / Office
                 </label>
@@ -303,7 +317,7 @@ export default function CreateAccount() {
                     {errors.department}
                   </p>
                 )}
-              </div>
+              </div>}
 
               <div className="flex items-start gap-2 pt-1">
                 <input

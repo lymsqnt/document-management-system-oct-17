@@ -10,6 +10,8 @@ export type DemoAccount = {
   gender?: string;
   profileImage?: string;
   status?: "pending" | "approved" | "rejected";
+  accountType?: "student" | "staff";
+  studentId?: string;
 };
 
 export type UserProfile = {
@@ -23,6 +25,8 @@ export type UserProfile = {
   gender: string;
   profileImage?: string;
   status?: "pending" | "approved" | "rejected";
+  accountType?: "student" | "staff";
+  studentId?: string;
 };
 
 export type SafeUser = Omit<DemoAccount, "password">;

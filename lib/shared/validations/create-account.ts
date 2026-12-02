@@ -1,5 +1,5 @@
 import {
-  ACCOUNT_EMAIL_PATTERN,
+  EMAIL_PATTERN,
   FULL_NAME_PATTERN,
   USERNAME_PATTERN,
 } from "@/lib/shared/validations/patterns";
@@ -7,6 +7,7 @@ import { REGISTRATION_OFFICES } from "@/lib/shared/constants/account";
 import { validateStrongPassword } from "@/lib/shared/validations/password";
 
 export type CreateAccountData = {
+  accountType: "student" | "staff";
   fullName: string;
   username: string;
   email: string;
@@ -50,6 +51,10 @@ export function validateCreateAccount(
 ): CreateAccountErrors {
   const errors: CreateAccountErrors = {};
 
+  if (data.accountType !== "student" && data.accountType !== "staff") {
+    errors.accountType = "Choose an account type.";
+  }
+
   /* Full Name */
 
   if (!data.fullName.trim()) {
@@ -57,7 +62,7 @@ export function validateCreateAccount(
   } else if (!FULL_NAME_PATTERN.test(data.fullName.trim())) {
     errors.fullName =
       "Full name must contain letters only (no numbers or symbols).";
-  } else if (isFullNameTaken(data.fullName, existingAccounts)) {
+  } else if (data.accountType === "staff" && isFullNameTaken(data.fullName, existingAccounts)) {
     errors.fullName = "This full name is already registered.";
   }
 
@@ -80,16 +85,18 @@ export function validateCreateAccount(
 
   if (!email) {
     errors.email = "Email address is required.";
-  } else if (!ACCOUNT_EMAIL_PATTERN.test(email)) {
+  } else if (!EMAIL_PATTERN.test(email)) {
     errors.email = "Please enter a valid email address.";
   }
 
   /* Department */
 
-  if (!data.department) {
-    errors.department = "Please select a department.";
-  } else if (!(REGISTRATION_OFFICES as readonly string[]).includes(data.department)) {
-    errors.department = "Please select an available office.";
+  if (data.accountType === "staff") {
+    if (!data.department) {
+      errors.department = "Please select a department.";
+    } else if (!(REGISTRATION_OFFICES as readonly string[]).includes(data.department)) {
+      errors.department = "Please select an available office.";
+    }
   }
 
   /* Password */

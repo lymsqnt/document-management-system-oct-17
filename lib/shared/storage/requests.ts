@@ -1,4 +1,6 @@
 import type { DocumentRequest } from "@/lib/shared/types/request";
+import { REQUESTABLE_DOCUMENT_TYPES } from "@/lib/users/constants/student";
+import { getDocumentsByStudentId } from "@/lib/users/storage/student-documents";
 
 export const DOCUMENT_REQUESTS_KEY = "demo-document-requests";
 export const DOCUMENT_REQUESTS_UPDATED_EVENT = "document-requests-updated";
@@ -49,6 +51,17 @@ export function reviewDocumentRequest(
   const requestIndex = requests.findIndex((request) => request.id === id);
   if (requestIndex === -1 || requests[requestIndex].status !== "Pending Admin Review") {
     return false;
+  }
+
+  if (status === "Approved") {
+    const request = requests[requestIndex];
+    const studentProfile = getDocumentsByStudentId(request.studentId)[0];
+    if (
+      studentProfile?.enrollmentStatus !== "Graduated" ||
+      !REQUESTABLE_DOCUMENT_TYPES.includes(request.documentType as typeof REQUESTABLE_DOCUMENT_TYPES[number])
+    ) {
+      return false;
+    }
   }
 
   requests[requestIndex] = {

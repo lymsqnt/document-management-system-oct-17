@@ -1,7 +1,6 @@
 /** Must contain letters and at least one special character (e.g. @, _, ., -). */
 export const USERNAME_PATTERN = /^[a-zA-Z0-9._@-]+$/;
 
-
 /** Letters (incl. accents/ñ), spaces, periods, apostrophes and hyphens only. No numbers. */
 export const FULL_NAME_PATTERN = /^[A-Z][a-zA-Z -]*$/;
 

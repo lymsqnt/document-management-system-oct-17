@@ -124,7 +124,7 @@ export default function Topbar({
                 <p className="truncate text-xs text-slate-500">{currentUser?.email || ""}</p>
                 <p className="mt-1 text-[11px] text-blue-700">{currentUser?.role || "Administrator"}</p>
               </div>
-              {currentUser?.role !== "Administrator" && (
+              {currentUser?.role !== "Administrator" && currentUser?.role !== "Student" && (
                 <button
                   type="button"
                   role="menuitem"

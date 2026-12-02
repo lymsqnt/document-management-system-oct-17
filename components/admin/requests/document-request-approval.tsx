@@ -11,7 +11,8 @@ import {
 } from "@/lib/shared/storage/requests";
 import { getCurrentUser } from "@/lib/shared/storage/accounts";
 import { logActivity } from "@/lib/shared/storage/audit-logs";
-import { COURSE_LABELS } from "@/lib/users/constants/student";
+import { COURSE_LABELS, REQUESTABLE_DOCUMENT_TYPES } from "@/lib/users/constants/student";
+import { getDocumentsByStudentId } from "@/lib/users/storage/student-documents";
 import type { DocumentRequest } from "@/lib/shared/types/request";
 
 type RequestFilter = "Pending" | "Reviewed" | "All";
@@ -69,6 +70,17 @@ export default function DocumentRequestApproval() {
   }, [requests, filter, query]);
 
   function handleReview(request: DocumentRequest, status: "Approved" | "Rejected") {
+    if (status === "Approved") {
+      const studentProfile = getDocumentsByStudentId(request.studentId)[0];
+      if (studentProfile?.enrollmentStatus !== "Graduated") {
+        setFeedback("This request cannot be approved because the student's profile is not marked Graduated.");
+        return;
+      }
+      if (!REQUESTABLE_DOCUMENT_TYPES.includes(request.documentType as typeof REQUESTABLE_DOCUMENT_TYPES[number])) {
+        setFeedback("Only Diploma and Transcript of Records requests may be approved.");
+        return;
+      }
+    }
     const currentUser = getCurrentUser();
     const updated = reviewDocumentRequest(
       request.id,

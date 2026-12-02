@@ -95,6 +95,11 @@ export default function AdminPanel({ initialTab = "approvals" }: { initialTab?: 
             {roleTab ? (
               <div className="grid gap-3 p-4 md:grid-cols-2">
                 <article className="rounded-xl border border-slate-200 p-4">
+                  <h2 className="font-semibold text-slate-800">Student</h2>
+                  <p className="mt-2 text-sm text-slate-600">Views their encoded profile and submits documents for administrator review.</p>
+                  <p className="mt-3 text-xs font-medium text-blue-700">My Student Profile · Upload Documents</p>
+                </article>
+                <article className="rounded-xl border border-slate-200 p-4">
                   <h2 className="font-semibold text-slate-800">Student Records Encoder</h2>
                   <p className="mt-2 text-sm text-slate-600">Encodes student information and uploads student credentials.</p>
                   <p className="mt-3 text-xs font-medium text-blue-700">Dashboard · Documents · Student List</p>
@@ -115,13 +120,13 @@ export default function AdminPanel({ initialTab = "approvals" }: { initialTab?: 
                     <div className="min-w-0">
                       <h2 className="truncate font-semibold text-slate-800">{account.fullName}</h2>
                       <p className="text-sm text-slate-500">{account.email} · {account.username}</p>
-                      <p className="mt-1 text-xs text-slate-500">{account.department || "No office selected"}</p>
+                      <p className="mt-1 text-xs text-slate-500">{account.studentId ? `Student account · Linked ID ${account.studentId}` : account.department || "No office selected"}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="sr-only" htmlFor={`assign-role-${account.email}`}>Assign a role to {account.fullName}</label>
                       <select id={`assign-role-${account.email}`} value={assignedRoles[account.email] || ""} onChange={(event) => setAssignedRoles((roles) => ({ ...roles, [account.email]: event.target.value }))} className="h-10 min-w-56 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-600">
                         <option value="">Select role to assign</option>
-                        {OPERATIONAL_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+                        {(account.studentId ? ["Student"] : OPERATIONAL_ROLES.filter((role) => role !== "Student")).map((role) => <option key={role} value={role}>{role}</option>)}
                       </select>
                       <button type="button" disabled={!assignedRoles[account.email]} onClick={() => handleApprove(account)} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"><Check size={16} /> Approve</button>
                       <button type="button" onClick={() => handleReject(account)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-rose-200 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"><X size={16} /> Reject</button>

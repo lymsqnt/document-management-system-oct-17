@@ -1,4 +1,5 @@
 export const OPERATIONAL_ROLES = [
+  "Student",
   "Student Records Encoder",
   "Document Request Encoder",
 ] as const;

@@ -58,3 +58,15 @@ export const DOCUMENT_TYPES = [
   "Birth Certificate",
   "Good Moral Certificate",
 ];
+
+/** Documents that may be requested from the registrar after graduation. */
+export const REQUESTABLE_DOCUMENT_TYPES = [
+  "Diploma",
+  "Transcript of Records (TOR)",
+] as const;
+
+/** Record files maintained by the encoder; only DOCUMENT_TYPES are student requirements. */
+export const ENCODABLE_DOCUMENT_TYPES = [
+  ...DOCUMENT_TYPES,
+  ...REQUESTABLE_DOCUMENT_TYPES,
+];

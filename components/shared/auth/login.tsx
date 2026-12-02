@@ -70,6 +70,11 @@ export default function Login() {
       return;
     }
 
+    if (result.user.role === "Student") {
+      router.push("/my-profile");
+      return;
+    }
+
     router.push(isProfileComplete(result.user) ? "/dashboard" : "/profile");
   }
 

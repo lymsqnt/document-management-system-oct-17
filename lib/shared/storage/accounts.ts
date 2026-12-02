@@ -78,6 +78,8 @@ export function getCurrentUser(): UserProfile | null {
       gender: user.gender ?? "",
       profileImage: user.profileImage ?? "",
       status: user.status ?? "approved",
+      accountType: user.accountType,
+      studentId: user.studentId,
     };
   } catch {
     return null;

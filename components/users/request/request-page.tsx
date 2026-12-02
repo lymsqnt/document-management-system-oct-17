@@ -6,7 +6,7 @@ import { ClipboardList, FileText, Plus, Search, Send } from "lucide-react";
 
 import RequesterSidebar from "@/components/users/layout/requester-sidebar";
 import Topbar from "@/components/shared/layout/topbar";
-import { COURSE_LABELS, DOCUMENT_TYPES, YEAR_LEVELS } from "@/lib/users/constants/student";
+import { COURSE_LABELS, REQUESTABLE_DOCUMENT_TYPES } from "@/lib/users/constants/student";
 import {
   DOCUMENT_REQUESTS_UPDATED_EVENT,
   getDocumentRequests,
@@ -198,6 +198,12 @@ export default function RequestPage() {
   const selectedStudent = students.find(
     (student) => student.studentId.trim().toUpperCase() === form.studentId.trim().toUpperCase()
   );
+  const isSelectedStudentGraduated = selectedStudent?.enrollmentStatus === "Graduated";
+  const selectedRequestFile = selectedStudent && form.documentType
+    ? getDocumentsByStudentId(selectedStudent.studentId).find((document) =>
+        document.documentType.trim().toLowerCase() === form.documentType.trim().toLowerCase() && Boolean(document.fileData),
+      )
+    : undefined;
   const matchingStudents = useMemo(() => {
     const query = studentSearch.trim().toLowerCase();
     if (!query) return [];
@@ -256,6 +262,11 @@ export default function RequestPage() {
       return;
     }
 
+    if (selectedStudent.enrollmentStatus !== "Graduated") {
+      setError("Only students marked as Graduated in their profile may request a Diploma or Transcript of Records.");
+      return;
+    }
+
     const normalizedName = studentName.trim().replace(/\s+/g, " ").toLowerCase();
     const savedName = selectedStudent.studentName.trim().replace(/\s+/g, " ").toLowerCase();
     const normalizedCourse = form.course.trim().toUpperCase();
@@ -268,15 +279,8 @@ export default function RequestPage() {
       return;
     }
 
-    if (!DOCUMENT_TYPES.includes(form.documentType)) {
-      setError("Select a valid document type.");
-      return;
-    }
-
-    if (!selectedStudent.submittedTypes.includes(form.documentType)) {
-      setError(
-        `${form.documentType} has not been submitted for this student. Upload it on the Documents page before sending this request.`
-      );
+    if (!REQUESTABLE_DOCUMENT_TYPES.includes(form.documentType as typeof REQUESTABLE_DOCUMENT_TYPES[number])) {
+      setError("Only Diploma and Transcript of Records can be requested.");
       return;
     }
 
@@ -331,7 +335,7 @@ export default function RequestPage() {
               <div className="rounded-lg bg-white/15 p-2.5"><ClipboardList size={23} /></div>
               <div>
                 <h1 className="text-lg font-semibold">Student document requests</h1>
-                <p className="mt-1 max-w-3xl text-sm text-blue-100">Submit a student document request and track its approval status.</p>
+                <p className="mt-1 max-w-3xl text-sm text-blue-100">Request a Diploma or Transcript of Records for students marked as Graduated.</p>
               </div>
             </div>
           </section>
@@ -342,7 +346,7 @@ export default function RequestPage() {
                 <div className="rounded-lg bg-blue-50 p-2 text-blue-700"><Plus size={18} /></div>
                 <div>
                   <h2 className="text-sm font-semibold">Create a request</h2>
-                  <p className="text-xs text-slate-500">Enter the student and document you need.</p>
+                  <p className="text-xs text-slate-500">Only graduates may request a Diploma or Transcript of Records.</p>
                 </div>
               </div>
 
@@ -368,7 +372,7 @@ export default function RequestPage() {
                           className="block w-full border-b border-slate-100 px-3 py-2.5 text-left last:border-0 hover:bg-blue-50"
                         >
                           <span className="block text-xs font-semibold text-slate-800">{student.studentName}</span>
-                          <span className="mt-0.5 block text-[11px] text-slate-500">{student.studentId} · {COURSE_LABELS[student.course] ?? student.course} · {student.yearLevel}</span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">{student.studentId} · {COURSE_LABELS[student.course] ?? student.course} · {student.yearLevel} · {student.enrollmentStatus}</span>
                         </button>
                       )) : (
                         <p className="px-3 py-3 text-xs text-slate-500">Student not found. Ask the Student Records Encoder to add the student record first.</p>
@@ -382,25 +386,27 @@ export default function RequestPage() {
                       <p className="text-xs font-semibold text-slate-800">{selectedStudent.studentName}</p>
                       <p className="mt-1 text-[11px] text-slate-600">{selectedStudent.studentId} · {COURSE_LABELS[selectedStudent.course] ?? selectedStudent.course} · {selectedStudent.yearLevel}</p>
                       <p className="mt-1 text-[10px] text-slate-500">{selectedStudent.submittedCount}/{selectedStudent.requiredCount} required documents on file</p>
+                      <p className={`mt-1 text-[10px] font-semibold ${isSelectedStudentGraduated ? "text-emerald-700" : "text-amber-700"}`}>Status: {selectedStudent.enrollmentStatus} · {isSelectedStudentGraduated ? "Eligible to request" : "Graduation is required"}</p>
                     </div>
                     <button type="button" onClick={() => handleStudentSearchChange("")} className="shrink-0 text-xs font-medium text-blue-700 hover:underline">Change</button>
                   </div>
                 )}
-<label className="block">
+                <label className="block">
                   <span className="mb-1 block text-xs font-medium">Document needed</span>
                   <select
                     value={form.documentType}
                     onChange={(event) => updateField("documentType", event.target.value)}
                     className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                    disabled={!isSelectedStudentGraduated}
                     required
                   >
                     <option value="">Select a document</option>
-                    {DOCUMENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                    {REQUESTABLE_DOCUMENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                   </select>
-                  {selectedStudent && <span className="mt-1 block text-[10px] text-slate-500">Student record found · {selectedStudent.submittedCount}/{selectedStudent.requiredCount} documents on file.</span>}
-                  {selectedStudent && form.documentType && !selectedStudent.submittedTypes.includes(form.documentType) && (
+                  {selectedStudent && !isSelectedStudentGraduated && <span role="alert" className="mt-1 block text-[10px] text-amber-700">This student must be marked Graduated before requesting these documents.</span>}
+                  {isSelectedStudentGraduated && form.documentType && !selectedRequestFile && (
                     <span role="alert" className="mt-1 block text-[10px] text-amber-700">
-                      This document has not been submitted for the student. Upload it on the Documents page before sending the request.
+                      The file is not on the student record yet. The request can be submitted; the Request Encoder must add the file before releasing it.
                     </span>
                   )}
                 </label>
@@ -436,6 +442,7 @@ export default function RequestPage() {
 
                 <button
                   type="submit"
+                  disabled={!isSelectedStudentGraduated || !form.documentType}
                   className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send size={15} /> Submit request

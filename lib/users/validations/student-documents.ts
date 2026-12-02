@@ -1,6 +1,7 @@
 import {
   COURSE_MAJORS,
   DOCUMENT_TYPES,
+  ENCODABLE_DOCUMENT_TYPES,
   YEAR_LEVELS,
 } from "@/lib/users/constants/student";
 import type { StudentDocument } from "@/lib/users/types/student";
@@ -128,7 +129,7 @@ export function validateDocumentType(
     return "Document type is required.";
   }
 
-  if (!DOCUMENT_TYPES.includes(value)) {
+  if (!ENCODABLE_DOCUMENT_TYPES.includes(value)) {
     return "Please select a valid document type.";
   }
 

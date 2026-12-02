@@ -69,7 +69,7 @@ export function addStudentDocument(document: StudentDocument): void {
 }
 
 /** Adds multiple credentials for one student in a single storage update. */
-export function addStudentDocuments(documents: StudentDocument[]): void {
+export function addStudentDocuments(documents: StudentDocument[], preserveRejected = false): void {
   const pendingDocuments = documents.map((document) => ({
     ...document,
     approvalStatus: "pending" as const,
@@ -77,9 +77,11 @@ export function addStudentDocuments(documents: StudentDocument[]): void {
     approvalReviewedBy: undefined,
   }));
   const resubmittedIds = new Set(pendingDocuments.map((document) => normalizeStudentId(document.studentId)));
-  const existing = getStudentDocuments().filter((document) =>
-    !(document.approvalStatus === "rejected" && resubmittedIds.has(normalizeStudentId(document.studentId)))
-  );
+  const existing = preserveRejected
+    ? getStudentDocuments()
+    : getStudentDocuments().filter((document) =>
+        !(document.approvalStatus === "rejected" && resubmittedIds.has(normalizeStudentId(document.studentId)))
+      );
   saveStudentDocuments([...existing, ...pendingDocuments]);
 }
 

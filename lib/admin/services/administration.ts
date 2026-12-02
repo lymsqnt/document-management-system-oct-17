@@ -33,7 +33,8 @@ export function approveAccount(email: string, assignedRole: string): AdminAction
   if (!account || account.status !== "pending") {
     return { success: false, message: "This account is no longer pending." };
   }
-  if (!(OPERATIONAL_ROLES as readonly string[]).includes(assignedRole)) {
+  const allowedRoles = account.studentId ? ["Student"] : OPERATIONAL_ROLES.filter((role) => role !== "Student");
+  if (!(allowedRoles as readonly string[]).includes(assignedRole)) {
     return { success: false, message: "Assign one of the supported account roles before approving." };
   }
 
