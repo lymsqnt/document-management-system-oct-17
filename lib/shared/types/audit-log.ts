@@ -8,6 +8,7 @@ export type AuditAction =
   | "Document Uploaded"
   | "Document Updated"
   | "Student Deleted"
+  | "Student Status Updated"
   | "Account Approved"
   | "Account Rejected"
   | "Student Encoding Approved"
